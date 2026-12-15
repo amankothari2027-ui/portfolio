@@ -895,6 +895,7 @@ function buildHelmet() {
   scene.add(g);
   function size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); last = ''; }
   let last = '';
+  canvas.addEventListener('webglcontextrestored', () => { last = ''; kick(); });
   size();
   return {renderer, scene, cam, g, size, changed(k) { if (k === last) return false; last = k; return true; }};
 }
@@ -912,8 +913,10 @@ function drawHelmet(p) {
   g.position.y = mix(-1.45, 0, ease);
   g.rotation.y = mix(p * 9 + 1.2, 0, ease);
   g.rotation.x = mix(.2, .16, ease) * (1 - dive);
-  cam.position.set(0, mix(0, -.08, dive), z);
-  cam.lookAt(0, mix(0, -.08, dive), z - 5);
+  /* dive between the grille's top and middle bars */
+  const camY = mix(0, -.3, dive);
+  cam.position.set(0, camY, z);
+  cam.lookAt(0, camY, z - 5);
   renderer.render(scene, cam);
 }
 
@@ -925,7 +928,7 @@ const workEl = $('#work'), bStage = $('#bStage'), intro = $('#intro'), summit = 
 const E = {keep: $('#keep'), inside: $('#inside'), stage: $('#stage'), skip1: $('#skip1'), helmet: $('#helmet'), lights: $('#lights'),
   summitStage: $('#summitStage'), fill: $('#fill'), pbat: $('#pbat'), pc: $('#pc'), journeyBox: $('#journey')};
 journey.style.strokeDasharray = 1;
-let railSpan = 0, cardMid = [], docMax = 1;
+let railSpan = 0, cardMid = [];
 function layout() {
   const flat = isFlat();
   root.classList.toggle('flat', flat);
@@ -934,7 +937,6 @@ function layout() {
     railSpan = rail.scrollWidth - innerWidth; workEl.style.height = (railSpan + innerHeight) + 'px';
     cardMid = cardEls.map(c => c.offsetLeft + c.offsetWidth / 2);
   }
-  docMax = Math.max(1, document.documentElement.scrollHeight - innerHeight);
   three && three.size();
   kick();
 }
@@ -960,7 +962,8 @@ function frame() {
   if (moving) requestAnimationFrame(frame); else running = false;
 }
 function paintBar() {
-  const pct = clamp(scrollY / docMax);
+  /* read live: the page can grow without a resize (expanding rows, caption swaps) */
+  const pct = clamp(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
   put(E.fill, 'height', r3(pct * 200) + 'px');
   put(E.pbat, 'top', r3(pct * 200 - 30) + 'px');
   put(E.pbat, 'transform', `rotate(${r3(Math.sin(pct * 60) * 8 + 20)}deg)`);
